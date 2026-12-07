@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
 import android.graphics.PixelFormat
+import android.os.Build
 import android.os.IBinder
 import android.view.Gravity
 import android.view.MotionEvent
@@ -22,10 +23,17 @@ class BuddyService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel("buddy", "Buddy", NotificationManager.IMPORTANCE_LOW)
-        )
-        startForeground(1, Notification.Builder(this, "buddy")
+        // Notification channels only exist on Android 8 and newer
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            getSystemService(NotificationManager::class.java).createNotificationChannel(
+                NotificationChannel("buddy", "Buddy", NotificationManager.IMPORTANCE_LOW)
+            )
+            Notification.Builder(this, "buddy")
+        } else {
+            @Suppress("DEPRECATION")
+            Notification.Builder(this)
+        }
+        startForeground(1, builder
             .setContentTitle("Your buddy is here")
             .setSmallIcon(android.R.drawable.star_on)
             .build())
@@ -38,10 +46,16 @@ class BuddyService : Service() {
             text = "🐱"
             textSize = 56f
         }
+        val overlayType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        } else {
+            @Suppress("DEPRECATION")
+            WindowManager.LayoutParams.TYPE_PHONE
+        }
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            overlayType,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
             PixelFormat.TRANSLUCENT
         ).apply {
